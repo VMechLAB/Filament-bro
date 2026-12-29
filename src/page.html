@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>FilamentBro — filament library</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{--bg:#f3f5f7;--panel:#fff;--ink:#172033;--muted:#657184;--line:#dde2e8;--brand:#ff6b35;--brand2:#ffb703;--soft:#fff3ed;--dark:#111827;--danger:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "DM Sans",system-ui,sans-serif}button,input,select,textarea{font:inherit}a{color:inherit}.shell{max-width:1240px;margin:auto;padding:0 28px 70px}
+.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin:0 -28px;padding:0 28px;background:rgba(255,255,255,.88);backdrop-filter:blur(12px)}
+.logo{font:700 22px "Space Grotesk";letter-spacing:-.8px}.logo i{display:inline-block;width:12px;height:12px;margin-right:9px;border-radius:3px;background:linear-gradient(135deg,var(--brand),var(--brand2));transform:rotate(12deg)}
+.top-actions{display:flex;gap:8px}.top-actions a,.button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;text-decoration:none;font-weight:600;font-size:13px}.top-actions a:hover{border-color:var(--brand)}
+.hero{display:grid;grid-template-columns:1fr auto;gap:24px;align:end;padding:44px 0 28px}.hero h1{font:700 clamp(32px,5vw,54px)/1.08 "Space Grotesk";letter-spacing:-2.5px;margin:0}.hero h1 span{color:var(--brand)}.hero p{color:var(--muted);margin:10px 0 0;font-size:17px}.stats{display:flex;gap:10px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-width:105px}.stat strong{font:700 24px "Space Grotesk";display:block}.stat span{color:var(--muted);font-size:12px}
+.toolbar{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:22px;box-shadow:0 8px 28px rgba(31,41,55,.05)}.search{flex:1;position:relative}.search input{width:100%;padding:11px 15px 11px 40px;border:1px solid var(--line);border-radius:9px;background:#f8fafc}.search:before{content:"⌕";position:absolute;left:14px;top:8px;font-size:21px;color:var(--muted)}select,input,textarea{border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:10px 12px}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;font-weight:700}.primary{background:var(--brand);color:#fff}.secondary{background:#eef1f5;color:var(--ink)}.danger{background:#fff1f0;color:var(--danger)}.toolbar button{padding:11px 18px}
+.grid-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.filament-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(31,41,55,.045);min-width:0}.filament-card:hover{border-color:#c8ced8;transform:translateY(-2px);transition:.2s}.card-top{display:flex;justify-content:space-between;gap:12px}.eyebrow{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}.filament-card h3{font:700 21px/1.15 "Space Grotesk";margin:5px 0 0}.filament-card h3 span{display:block;color:var(--muted);font:500 14px "DM Sans";margin-top:4px}.badge{background:#eafaf1;color:#087443;border-radius:99px;padding:5px 9px;font-size:11px;font-weight:700;height:max-content}.muted-badge{background:#eef1f5;color:#667085}.swatch{height:8px;border-radius:99px;margin:18px 0 15px;background:linear-gradient(90deg,#e5e7eb,#cbd5e1)}.spec{display:grid;grid-template-columns:1fr auto;gap:10px}.range{height:5px;border-radius:99px;background:#e9edf2;position:relative;margin:5px 0}.range span{display:block;position:absolute;height:100%;left:var(--start);width:var(--width);border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brand2))}.spec small{color:var(--muted)}.source{font-size:12px;text-decoration:none;font-weight:700}.source span{color:var(--brand)}.manage{display:flex;gap:7px;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.manage form{margin:0}.manage .inline{display:inline}.manage button{padding:7px 10px;font-size:12px}.manage details{margin-left:auto}.edit summary{cursor:pointer;font-size:12px;font-weight:700}.edit-form{position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,92vw);max-height:90vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 24px 80px rgba(17,24,39,.25)}.edit-form label{display:grid;gap:5px;font-size:12px;font-weight:700}.edit-form input,.edit-form select{width:100%}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.span-2{grid-column:span 2}.empty{text-align:center;padding:70px 20px;background:#fff;border:1px dashed var(--line);border-radius:16px}.empty div{font-size:38px;color:var(--brand)}
+.section{margin-top:54px}.section-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:16px}.section h2{font:700 28px "Space Grotesk";letter-spacing:-1px;margin:0}.section p{color:var(--muted);margin:4px 0 0}.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}.panel h3{font:700 18px "Space Grotesk";margin:0 0 14px}.panel form{display:grid;gap:10px}.panel label{display:grid;gap:5px;font-size:12px;font-weight:700}.panel input,.panel select,.panel textarea{width:100%}.panel textarea{min-height:70px;resize:vertical}.panel button{justify-self:start}.panel-wide{grid-column:span 2}.import-note{color:var(--muted);font-size:12px}.footer{margin-top:50px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between}
+.archived{opacity:.72}.muted{color:var(--muted)}
+.records{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:16px}.records table{width:100%;border-collapse:collapse;min-width:680px}.records th,.records td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px}.records th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}.records tr:last-child td{border-bottom:0}.records small{color:var(--muted)}.record-tabs{display:grid;grid-template-columns:1fr;gap:22px}.record-tabs h3{font:700 18px "Space Grotesk";margin:0 0 10px}
+@media(max-width:900px){.grid-cards,.panels{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.stats{margin-top:4px}.panel-wide{grid-column:span 2}}
+@media(max-width:620px){.shell{padding:0 16px 40px}.topbar{margin:0 -16px;padding:0 16px}.top-actions a span{display:none}.hero{padding-top:28px}.stats{width:100%}.stat{flex:1}.toolbar{flex-wrap:wrap}.toolbar .search{flex-basis:100%}.grid-cards,.panels{grid-template-columns:1fr}.panel-wide{grid-column:auto}.grid{grid-template-columns:1fr}.span-2{grid-column:auto}.footer{display:block}.spec{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="topbar">
+  <div class="logo"><i></i>FilamentBro</div>
+  <nav class="top-actions"><a href="/export.json"><span>↓ </span>JSON</a><a href="/export.csv"><span>↓ </span>CSV</a></nav>
+</header>
+<section class="hero">
+  <div><h1>Your filament shelf,<br><span>finally organized.</span></h1><p>Search, compare, track profiles and keep every print result in one local workspace.</p></div>
+  <div class="stats"><div class="stat"><strong>{active_count}</strong><span>Active filaments</span></div><div class="stat"><strong>{archived_count}</strong><span>Archived</span></div></div>
+</section>
+<form class="toolbar" method="get" action="/">
+  <div class="search"><input name="q" value="{q}" aria-label="Search filaments" placeholder="Search brand, product, material or color"></div>
+  <select name="material" aria-label="Filter by material"><option value="">All materials</option>{materials}</select>
+  <label class="checkbox"><input type="checkbox" name="archived" value="true"> Include archived</label>
+  <button class="primary">Search shelf</button>
+</form>
+<section class="grid-cards">{list}</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>Add to your shelf</h2><p>Start with a brand, then add the filament details.</p></div></div>
+  <div class="panels">
+    <article class="panel"><h3>1 · Add a brand</h3><form method="post" action="/brands"><label>Brand name<input name="name" required placeholder="e.g. Prusament"></label><button class="primary">Add brand</button></form></article>
+    <article class="panel"><h3>2 · Add a filament</h3><form method="post" action="/filaments">
+      <label>Brand<select name="brand_id" required><option value="">Choose a brand</option>{brands}</select></label>
+      <label>Product name<input name="name" required placeholder="Galaxy Black"></label>
+      <label>Material<select name="material"><option>PLA</option><option>PLA+</option><option>PETG</option><option>ABS</option><option>ASA</option><option>TPU</option></select></label>
+      <label>Color<input name="color" required placeholder="Black"></label>
+      <label>Diameter<select name="diameter_mm"><option>1.75</option><option>2.85</option></select></label>
+      <div class="grid"><label>Nozzle min °C<input name="nozzle_min_c" type="number" min="150" max="500" step="any"></label><label>Nozzle max °C<input name="nozzle_max_c" type="number" min="150" max="500" step="any"></label></div>
+      <label>Manufacturer source<input name="source_url" type="url" placeholder="https://"></label><button class="primary">Add filament</button>
+    </form></article>
+    <article class="panel"><h3>Quick guide</h3><p class="import-note">Use the nozzle range as a manufacturer reference. Add print profiles, drying logs and test results below to build a practical record for each spool.</p><p class="import-note">All data stays in <strong>filamentbro.db</strong> on this computer. Export JSON for a complete backup.</p></article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>Recent knowledge</h2><p>Profiles, drying and test results at a glance.</p></div></div>
+  <div class="record-tabs">
+    <div><h3>Profiles</h3><div class="records"><table><thead><tr><th>Profile / filament</th><th>Nozzle</th><th>Bed</th><th>Fan</th><th>Speed</th><th>Notes</th></tr></thead><tbody>{profiles}</tbody></table></div></div>
+    <div><h3>Drying log</h3><div class="records"><table><thead><tr><th>Filament</th><th>Temperature</th><th>Duration</th><th>Notes</th><th>Logged</th></tr></thead><tbody>{drying}</tbody></table></div></div>
+    <div><h3>Print tests</h3><div class="records"><table><thead><tr><th>Filament</th><th>Result</th><th>Nozzle</th><th>Bed</th><th>Speed</th><th>Notes</th></tr></thead><tbody>{tests}</tbody></table></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>Print knowledge</h2><p>Capture settings that work and conditions that matter.</p></div></div>
+  <div class="panels">
+    <article class="panel"><h3>Print profile</h3><form method="post" action="/profiles"><label>Filament<select name="filament_id" required><option value="">Choose filament</option>{filament_options}</select></label><label>Profile name<input name="name" required placeholder="Balanced quality"></label><div class="grid"><label>Nozzle °C<input name="nozzle_c" type="number"></label><label>Bed °C<input name="bed_c" type="number"></label><label>Fan %<input name="fan_percent" type="number" min="0" max="100"></label><label>Speed mm/s<input name="speed_mm_s" type="number"></label></div><label>Notes<textarea name="notes" placeholder="Any useful details"></textarea></label><button class="primary">Save profile</button></form></article>
+    <article class="panel"><h3>Drying log</h3><form method="post" action="/drying"><label>Filament<select name="filament_id" required><option value="">Choose filament</option>{filament_options}</select></label><div class="grid"><label>Temperature °C<input name="temperature_c" type="number" min="20" max="120" required></label><label>Hours<input name="hours" type="number" min=".1" step="any" required></label></div><label>Notes<textarea name="notes" placeholder="What changed?"></textarea></label><button class="primary">Log drying</button></form></article>
+    <article class="panel"><h3>Print test</h3><form method="post" action="/tests"><label>Filament<select name="filament_id" required><option value="">Choose filament</option>{filament_options}</select></label><div class="grid"><label>Nozzle °C<input name="nozzle_c" type="number"></label><label>Bed °C<input name="bed_c" type="number"></label><label>Speed mm/s<input name="speed_mm_s" type="number"></label><label>Result<select name="result"><option>Pass</option><option>Needs adjustment</option><option>Fail</option></select></label></div><label>Notes<textarea name="notes" placeholder="Overhangs, stringing, adhesion…"></textarea></label><button class="primary">Save test</button></form></article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>Import a library</h2><p>Paste a FilamentBro JSON export to merge it into this workspace.</p></div></div>
+  <article class="panel panel-wide"><form method="post" action="/import"><label>JSON data<textarea name="json" required placeholder='{"format":"filamentbro","filaments":[…]}'></textarea></label><button class="secondary">Import JSON</button></form></article>
+</section>
+<footer class="footer"><span>FilamentBro · local, private filament catalogue</span><span>Data: filamentbro.db</span></footer>
+</main>
+</body>
+</html>
