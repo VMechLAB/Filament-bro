@@ -1,8 +1,15 @@
 # FilamentBro
 
-FilamentBro is a local, private filament catalogue built with Axum and SQLite. It keeps your spool inventory, manufacturer nozzle ranges, print profiles, drying logs, and print test results in one responsive workspace.
+FilamentBro is a local-first filament catalogue and workflow app built with Rust, Axum, and SQLite. It combines a searchable product catalogue with personal spool inventory, printer configurations, print profiles, drying records, test results, and print history.
 
-## Run
+## Run locally
+
+Requirements:
+
+- Rust and Cargo
+- Windows, macOS, or Linux
+
+From the repository root:
 
 ```powershell
 cargo run --release
@@ -10,37 +17,42 @@ cargo run --release
 
 Open http://127.0.0.1:3000.
 
-## Features
+The app listens only on the local interface. Local-host checks also reject cross-site form submissions.
 
-- Search and filter active or archived filaments
-- Add, edit, archive, restore, and delete filaments
-- Add brands and manufacturer source links
-- Save nozzle, bed, fan, and speed print profiles
-- Log drying temperature, duration, and notes
-- Record pass/fail print test results
-- Track physical spool inventory, purchase details, remaining weight, storage, and lifecycle
-- Record printer and hardware configurations
-- Link print history to printers, profiles, and physical spools
+## Main features
+
+- Search and filter active or archived filament products
+- Add brands and filament products with manufacturer links
+- Edit, archive, restore, and delete filament products
+- Compare nozzle ranges on a shared temperature scale
+- Save print profiles with nozzle, bed, fan, and speed settings
+- Record drying sessions and print tests
+- Track physical spools, purchases, remaining weight, storage, and lifecycle status
 - Log spool events and update measured remaining weight
+- Maintain printer/hardware configurations
+- Link print history to printers, profiles, and physical spools
 - View recent spool timelines and print history
-- Surface spools at or below 250 g
-- Import FilamentBro JSON exports
-- Export complete JSON or filament CSV
-- Automatic SQLite schema migration
-- Local-host protection against cross-site form posts
+- Highlight spools at or below 250 g
+- Import and export FilamentBro JSON
+- Export filament data as CSV
+- Automatically migrate the SQLite schema
 
-The database is `filamentbro.db`. Keep it backed up and stop the app before copying it.
+## Data and backups
+
+Application data is stored in `filamentbro.db` in the working directory.
+
+Stop the app before copying the database. For a portable backup, use the JSON export from the app as well as the database file. Keep backups outside the repository.
 
 ## Development
 
 ```powershell
-cargo test
 cargo fmt --check
+cargo test
 cargo build --release
 ```
 
-GitHub Actions runs formatting, tests, and a release build on pushes and pull requests.
+GitHub Actions runs formatting checks, tests, and a release build for pushes and pull requests.
 
-The expanded local data model follows the FilamentDB feature addendum's core inventory and workflow direction:
-printer configuration, personal spool tracking, print history, and evidence-aware export. Community, cloud sync,
-plugin, and remote printer-control features remain future modules.
+## Project scope
+
+The current implementation covers the local catalogue, personal inventory, printer/hardware context, print profiles, drying, tests, and print history. Community accounts, public moderation, cloud sync, plugin support, and remote printer control are not part of the local core.
