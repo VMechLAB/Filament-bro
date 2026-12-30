@@ -18,6 +18,9 @@ Open http://127.0.0.1:3000.
 - Save nozzle, bed, fan, and speed print profiles
 - Log drying temperature, duration, and notes
 - Record pass/fail print test results
+- Track physical spool inventory, purchase details, remaining weight, storage, and lifecycle
+- Record printer and hardware configurations
+- Link print history to printers, profiles, and physical spools
 - Import FilamentBro JSON exports
 - Export complete JSON or filament CSV
 - Automatic SQLite schema migration
@@ -34,3 +37,7 @@ cargo build --release
 ```
 
 GitHub Actions runs formatting, tests, and a release build on pushes and pull requests.
+
+The expanded local data model follows the FilamentDB feature addendum's core inventory and workflow direction:
+printer configuration, personal spool tracking, print history, and evidence-aware export. Community, cloud sync,
+plugin, and remote printer-control features remain future modules.

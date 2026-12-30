@@ -66,6 +66,59 @@
 </section>
 
 <section class="section">
+  <div class="section-head"><div><h2>Printer configurations</h2><p>Save complete hardware context for reproducible profiles and tests.</p></div></div>
+  <div class="panels">
+    <article class="panel"><h3>Add printer</h3><form method="post" action="/printers">
+      <label>Configuration name<input name="name" required placeholder="My MK4"></label>
+      <div class="grid"><label>Manufacturer<input name="manufacturer"></label><label>Model<input name="model" required></label></div>
+      <label>Revision<input name="revision"></label>
+      <div class="grid"><label>Hotend<input name="hotend"></label><label>Extruder<input name="extruder"></label></div>
+      <div class="grid"><label>Nozzle type<input name="nozzle_type" placeholder="Hardened steel"></label><label>Nozzle diameter mm<input name="nozzle_diameter_mm" type="number" step="any"></label></div>
+      <label>Build plate / surface<input name="bed_surface"></label>
+      <div class="grid"><label>Firmware<input name="firmware"></label><label>Firmware version<input name="firmware_version"></label></div>
+      <label>Notes<textarea name="notes"></textarea></label><button class="primary">Save printer</button>
+    </form></article>
+    <article class="panel panel-wide"><h3>Saved configurations</h3><div class="records"><table><thead><tr><th>Configuration</th><th>Model</th><th>Hotend · extruder</th><th>Nozzle · surface</th></tr></thead><tbody>{printers}</tbody></table></div></article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>Personal spool inventory</h2><p>Track each physical spool, purchase, weight, location and lifecycle separately from the catalogue product.</p></div></div>
+  <div class="panels">
+    <article class="panel"><h3>Add spool</h3><form method="post" action="/spools">
+      <label>Filament product<select name="filament_id" required><option value="">Choose filament</option>{filament_options}</select></label>
+      <label>Spool name<input name="name" required placeholder="Black spool — batch 42"></label>
+      <div class="grid"><label>Initial weight g<input name="initial_weight_g" type="number" min=".1" step="any" required></label><label>Remaining weight g<input name="remaining_weight_g" type="number" min="0" step="any"></label></div>
+      <div class="grid"><label>Empty spool weight g<input name="empty_spool_weight_g" type="number" min="0" step="any"></label><label>Purchase price<input name="purchase_price" type="number" min="0" step="any"></label></div>
+      <div class="grid"><label>Currency<input name="currency" placeholder="EUR"></label><label>Purchase date<input name="purchase_date" type="date"></label></div>
+      <div class="grid"><label>Seller / store<input name="seller"></label><label>Lot number<input name="lot_number"></label></div>
+      <div class="grid"><label>Storage location<input name="storage_location" placeholder="Dry box 1"></label><label>Opened date<input name="opened_date" type="date"></label></div>
+      <div class="grid"><label>Status<select name="status"><option>sealed</option><option>opened</option><option>in use</option><option>empty</option><option>archived</option><option>discarded</option></select></label><label>Label / QR ID<input name="label_id"></label></div>
+      <label>Notes<textarea name="notes"></textarea></label><button class="primary">Add spool</button>
+    </form></article>
+    <article class="panel panel-wide"><h3>Inventory</h3><div class="records"><table><thead><tr><th>Spool / product</th><th>Weight</th><th>Status</th><th>Location</th><th>Label</th></tr></thead><tbody>{inventory}</tbody></table></div></article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>Print history</h2><p>Link projects to exact hardware, profiles and physical spools.</p></div></div>
+  <article class="panel"><form method="post" action="/prints" class="grid">
+    <label>Print name<input name="name" required></label>
+    <label>Printer<select name="printer_id"><option value="">Choose printer</option>{printer_options}</select></label>
+    <label>Spool<select name="spool_id"><option value="">Choose spool</option>{spool_options}</select></label>
+    <label>Profile<select name="profile_id"><option value="">Choose profile</option>{profile_options}</select></label>
+    <label>Duration minutes<input name="duration_minutes" type="number" min="0" step="any"></label>
+    <label>Slicer<input name="slicer"></label>
+    <label>Slicer version<input name="slicer_version"></label>
+    <div class="grid"><label>Estimated usage g<input name="estimated_usage_g" type="number" min="0" step="any"></label><label>Actual usage g<input name="actual_usage_g" type="number" min="0" step="any"></label></div>
+    <label>Result<select name="result"><option>success</option><option>partial</option><option>failed</option><option>cancelled</option><option>unknown</option></select></label>
+    <label>Failure category<select name="failure_category"><option value=""></option><option>First-layer failure</option><option>Bed adhesion</option><option>Warping</option><option>Stringing</option><option>Under-extrusion</option><option>Over-extrusion</option><option>Clogging</option><option>Heat creep</option><option>Layer separation</option><option>Poor bridging</option><option>Dimensional issue</option><option>Spool tangle / feed issue</option><option>Mechanical printer issue</option><option>User cancellation</option><option>Other / unknown</option></select></label>
+    <label class="span-2">Notes<textarea name="notes"></textarea></label>
+    <button class="primary span-2">Save print</button>
+  </form></article>
+</section>
+
+<section class="section">
   <div class="section-head"><div><h2>Print knowledge</h2><p>Capture settings that work and conditions that matter.</p></div></div>
   <div class="panels">
     <article class="panel"><h3>Print profile</h3><form method="post" action="/profiles"><label>Filament<select name="filament_id" required><option value="">Choose filament</option>{filament_options}</select></label><label>Profile name<input name="name" required placeholder="Balanced quality"></label><div class="grid"><label>Nozzle °C<input name="nozzle_c" type="number"></label><label>Bed °C<input name="bed_c" type="number"></label><label>Fan %<input name="fan_percent" type="number" min="0" max="100"></label><label>Speed mm/s<input name="speed_mm_s" type="number"></label></div><label>Notes<textarea name="notes" placeholder="Any useful details"></textarea></label><button class="primary">Save profile</button></form></article>

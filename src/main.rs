@@ -28,6 +28,23 @@ CREATE TABLE IF NOT EXISTS drying(id INTEGER PRIMARY KEY, filament_id INTEGER NO
  dried_at TEXT NOT NULL, temperature_c REAL NOT NULL, hours REAL NOT NULL, notes TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS test_results(id INTEGER PRIMARY KEY, filament_id INTEGER NOT NULL REFERENCES filaments(id) ON DELETE CASCADE,
  tested_at TEXT NOT NULL, nozzle_c REAL, bed_c REAL, speed_mm_s REAL, result TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS printers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, manufacturer TEXT NOT NULL DEFAULT '',
+ model TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '', hotend TEXT NOT NULL DEFAULT '', extruder TEXT NOT NULL DEFAULT '',
+ nozzle_type TEXT NOT NULL DEFAULT '', nozzle_diameter_mm REAL, bed_surface TEXT NOT NULL DEFAULT '',
+ firmware TEXT NOT NULL DEFAULT '', firmware_version TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS spools(id INTEGER PRIMARY KEY, filament_id INTEGER NOT NULL REFERENCES filaments(id) ON DELETE CASCADE,
+ name TEXT NOT NULL, purchase_date TEXT NOT NULL DEFAULT '', purchase_price REAL, currency TEXT NOT NULL DEFAULT '',
+ seller TEXT NOT NULL DEFAULT '', lot_number TEXT NOT NULL DEFAULT '', initial_weight_g REAL NOT NULL,
+ empty_spool_weight_g REAL, remaining_weight_g REAL, storage_location TEXT NOT NULL DEFAULT '',
+ opened_date TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'sealed', label_id TEXT NOT NULL DEFAULT '',
+ notes TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS spool_events(id INTEGER PRIMARY KEY, spool_id INTEGER NOT NULL REFERENCES spools(id) ON DELETE CASCADE,
+ event_type TEXT NOT NULL, recorded_at TEXT NOT NULL, value_g REAL, notes TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS print_records(id INTEGER PRIMARY KEY, name TEXT NOT NULL, printer_id INTEGER REFERENCES printers(id),
+ spool_id INTEGER REFERENCES spools(id), profile_id INTEGER REFERENCES profiles(id), printed_at TEXT NOT NULL,
+ duration_minutes REAL, slicer TEXT NOT NULL DEFAULT '', slicer_version TEXT NOT NULL DEFAULT '',
+ estimated_usage_g REAL, actual_usage_g REAL, result TEXT NOT NULL, failure_category TEXT NOT NULL DEFAULT '',
+ notes TEXT NOT NULL DEFAULT '');
 ";
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -75,6 +92,67 @@ struct TestResult {
     notes: String,
 }
 #[derive(Serialize)]
+struct Printer {
+    id: i64,
+    name: String,
+    manufacturer: String,
+    model: String,
+    revision: String,
+    hotend: String,
+    extruder: String,
+    nozzle_type: String,
+    nozzle_diameter_mm: Option<f64>,
+    bed_surface: String,
+    firmware: String,
+    firmware_version: String,
+    notes: String,
+}
+#[derive(Serialize)]
+struct Spool {
+    id: i64,
+    filament_id: i64,
+    name: String,
+    purchase_date: String,
+    purchase_price: Option<f64>,
+    currency: String,
+    seller: String,
+    lot_number: String,
+    initial_weight_g: f64,
+    empty_spool_weight_g: Option<f64>,
+    remaining_weight_g: Option<f64>,
+    storage_location: String,
+    opened_date: String,
+    status: String,
+    label_id: String,
+    notes: String,
+}
+#[derive(Serialize)]
+struct SpoolEvent {
+    id: i64,
+    spool_id: i64,
+    event_type: String,
+    recorded_at: String,
+    value_g: Option<f64>,
+    notes: String,
+}
+#[derive(Serialize)]
+struct PrintRecord {
+    id: i64,
+    name: String,
+    printer_id: Option<i64>,
+    spool_id: Option<i64>,
+    profile_id: Option<i64>,
+    printed_at: String,
+    duration_minutes: Option<f64>,
+    slicer: String,
+    slicer_version: String,
+    estimated_usage_g: Option<f64>,
+    actual_usage_g: Option<f64>,
+    result: String,
+    failure_category: String,
+    notes: String,
+}
+#[derive(Serialize)]
 struct ExportData {
     format: &'static str,
     schema_version: i64,
@@ -82,6 +160,10 @@ struct ExportData {
     profiles: Vec<Profile>,
     drying: Vec<Drying>,
     test_results: Vec<TestResult>,
+    printers: Vec<Printer>,
+    spools: Vec<Spool>,
+    spool_events: Vec<SpoolEvent>,
+    print_records: Vec<PrintRecord>,
 }
 
 #[derive(Deserialize)]
@@ -138,6 +220,54 @@ struct TestForm {
 struct ImportForm {
     json: String,
 }
+#[derive(Deserialize)]
+struct PrinterForm {
+    name: String,
+    manufacturer: String,
+    model: String,
+    revision: String,
+    hotend: String,
+    extruder: String,
+    nozzle_type: String,
+    nozzle_diameter_mm: String,
+    bed_surface: String,
+    firmware: String,
+    firmware_version: String,
+    notes: String,
+}
+#[derive(Deserialize)]
+struct SpoolForm {
+    filament_id: i64,
+    name: String,
+    purchase_date: String,
+    purchase_price: String,
+    currency: String,
+    seller: String,
+    lot_number: String,
+    initial_weight_g: String,
+    empty_spool_weight_g: String,
+    remaining_weight_g: String,
+    storage_location: String,
+    opened_date: String,
+    status: String,
+    label_id: String,
+    notes: String,
+}
+#[derive(Deserialize)]
+struct PrintForm {
+    name: String,
+    printer_id: String,
+    spool_id: String,
+    profile_id: String,
+    duration_minutes: String,
+    slicer: String,
+    slicer_version: String,
+    estimated_usage_g: String,
+    actual_usage_g: String,
+    result: String,
+    failure_category: String,
+    notes: String,
+}
 
 fn bad(message: &str) -> Fail {
     (
@@ -176,6 +306,9 @@ fn optional_number(value: &str) -> Result<Option<f64>, Fail> {
         .parse()
         .map(Some)
         .map_err(|_| bad("Enter a valid number."))
+}
+fn optional_id(value: &str) -> Option<i64> {
+    value.trim().parse().ok()
 }
 fn required_number(value: &str, label: &str) -> Result<f64, Fail> {
     value
@@ -357,6 +490,54 @@ async fn home(State(db): State<Db>, Query(search): Query<Search>) -> Result<Html
         })
         .and_then(|rows| rows.collect::<rusqlite::Result<String>>())
         .map_err(db_err)?;
+    let printer_options: String = c
+        .prepare("SELECT id,name FROM printers ORDER BY name")
+        .map_err(db_err)?
+        .query_map([], |r| {
+            Ok(format!(
+                "<option value={}>{}</option>",
+                r.get::<_, i64>(0)?,
+                esc(&r.get::<_, String>(1)?)
+            ))
+        })
+        .and_then(|rows| rows.collect::<rusqlite::Result<String>>())
+        .map_err(db_err)?;
+    let spool_options: String = c
+        .prepare("SELECT id,name FROM spools ORDER BY name")
+        .map_err(db_err)?
+        .query_map([], |r| {
+            Ok(format!(
+                "<option value={}>{}</option>",
+                r.get::<_, i64>(0)?,
+                esc(&r.get::<_, String>(1)?)
+            ))
+        })
+        .and_then(|rows| rows.collect::<rusqlite::Result<String>>())
+        .map_err(db_err)?;
+    let profile_options: String = c
+        .prepare("SELECT id,name FROM profiles ORDER BY name")
+        .map_err(db_err)?
+        .query_map([], |r| {
+            Ok(format!(
+                "<option value={}>{}</option>",
+                r.get::<_, i64>(0)?,
+                esc(&r.get::<_, String>(1)?)
+            ))
+        })
+        .and_then(|rows| rows.collect::<rusqlite::Result<String>>())
+        .map_err(db_err)?;
+    let inventory = c.prepare("SELECT s.name,f.brand,f.name,s.remaining_weight_g,s.initial_weight_g,s.status,s.storage_location,s.label_id FROM spools s JOIN (SELECT f.id,b.name AS brand,f.name FROM filaments f JOIN brands b ON b.id=f.brand_id) f ON f.id=s.filament_id ORDER BY s.status,s.remaining_weight_g").map_err(db_err)?
+        .query_map([], |r| Ok(format!("<tr><td><strong>{}</strong><br><small>{} · {}</small></td><td>{} / {} g</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+            esc(&r.get::<_, String>(0)?), esc(&r.get::<_, String>(1)?), esc(&r.get::<_, String>(2)?),
+            r.get::<_, Option<f64>>(3)?.map(|v|v.to_string()).unwrap_or_else(||"—".into()), r.get::<_, f64>(4)?,
+            esc(&r.get::<_, String>(5)?), esc(&r.get::<_, String>(6)?), esc(&r.get::<_, String>(7)?))))
+        .and_then(|rows| rows.collect::<rusqlite::Result<String>>()).map_err(db_err)?;
+    let printers = c.prepare("SELECT name,manufacturer,model,hotend,extruder,nozzle_type,nozzle_diameter_mm,bed_surface FROM printers ORDER BY name").map_err(db_err)?
+        .query_map([], |r| Ok(format!("<tr><td><strong>{}</strong><br><small>{}</small></td><td>{}</td><td>{} · {} · {}</td><td>{} mm · {}</td></tr>",
+            esc(&r.get::<_, String>(0)?), esc(&r.get::<_, String>(1)?), esc(&r.get::<_, String>(2)?),
+            esc(&r.get::<_, String>(3)?), esc(&r.get::<_, String>(4)?), esc(&r.get::<_, String>(5)?),
+            r.get::<_, Option<f64>>(6)?.map(|v|v.to_string()).unwrap_or_else(||"—".into()), esc(&r.get::<_, String>(7)?))))
+        .and_then(|rows| rows.collect::<rusqlite::Result<String>>()).map_err(db_err)?;
     let profiles = c.prepare("SELECT p.name,f.name,p.nozzle_c,p.bed_c,p.fan_percent,p.speed_mm_s,p.notes FROM profiles p JOIN filaments f ON f.id=p.filament_id ORDER BY p.id DESC LIMIT 8").map_err(db_err)?
         .query_map([], |r| Ok(format!("<tr><td><strong>{}</strong><br><small>{}</small></td><td>{} °C</td><td>{} °C</td><td>{}%</td><td>{} mm/s</td><td>{}</td></tr>",
             esc(&r.get::<_, String>(0)?), esc(&r.get::<_, String>(1)?), r.get::<_, Option<f64>>(2)?.map(|v|v.to_string()).unwrap_or_else(||"—".into()),
@@ -395,6 +576,11 @@ async fn home(State(db): State<Db>, Query(search): Query<Search>) -> Result<Html
         .replace("{q}", &esc(&search.q))
         .replace("{list}", &list)
         .replace("{filament_options}", &filament_options)
+        .replace("{printer_options}", &printer_options)
+        .replace("{spool_options}", &spool_options)
+        .replace("{profile_options}", &profile_options)
+        .replace("{inventory}", &inventory)
+        .replace("{printers}", &printers)
         .replace("{profiles}", &records(profiles, "No profiles saved yet."))
         .replace("{drying}", &records(drying, "No drying logs yet."))
         .replace("{tests}", &records(tests, "No print tests yet."))
@@ -516,6 +702,71 @@ async fn add_test(State(db): State<Db>, Form(f): Form<TestForm>) -> Result<Redir
         .map_err(db_err)?;
     Ok(Redirect::to("/"))
 }
+
+async fn add_printer(State(db): State<Db>, Form(f): Form<PrinterForm>) -> Result<Redirect, Fail> {
+    if f.name.trim().is_empty() || f.model.trim().is_empty() {
+        return Err(bad("Printer name and model are required."));
+    }
+    db.lock()
+        .unwrap()
+        .execute(
+            "INSERT INTO printers(name,manufacturer,model,revision,hotend,extruder,nozzle_type,nozzle_diameter_mm,bed_surface,firmware,firmware_version,notes)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
+            params![f.name.trim(), f.manufacturer.trim(), f.model.trim(), f.revision.trim(), f.hotend.trim(), f.extruder.trim(),
+                f.nozzle_type.trim(), optional_number(&f.nozzle_diameter_mm)?, f.bed_surface.trim(), f.firmware.trim(),
+                f.firmware_version.trim(), f.notes.trim()],
+        )
+        .map_err(db_err)?;
+    Ok(Redirect::to("/"))
+}
+
+async fn add_spool(State(db): State<Db>, Form(f): Form<SpoolForm>) -> Result<Redirect, Fail> {
+    if f.name.trim().is_empty() {
+        return Err(bad("Spool name is required."));
+    }
+    let initial = required_number(&f.initial_weight_g, "Initial weight")?;
+    let remaining = if f.remaining_weight_g.trim().is_empty() {
+        Some(initial)
+    } else {
+        optional_number(&f.remaining_weight_g)?
+    };
+    if initial <= 0.0 || remaining.unwrap_or(0.0) < 0.0 || remaining.unwrap_or(0.0) > initial {
+        return Err(bad(
+            "Remaining weight cannot be negative or exceed the initial weight.",
+        ));
+    }
+    db.lock()
+        .unwrap()
+        .execute(
+            "INSERT INTO spools(filament_id,name,purchase_date,purchase_price,currency,seller,lot_number,initial_weight_g,
+             empty_spool_weight_g,remaining_weight_g,storage_location,opened_date,status,label_id,notes)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
+            params![f.filament_id, f.name.trim(), f.purchase_date.trim(), optional_number(&f.purchase_price)?,
+                f.currency.trim(), f.seller.trim(), f.lot_number.trim(), initial, optional_number(&f.empty_spool_weight_g)?,
+                remaining, f.storage_location.trim(), f.opened_date.trim(), f.status.trim(), f.label_id.trim(), f.notes.trim()],
+        )
+        .map_err(db_err)?;
+    Ok(Redirect::to("/"))
+}
+
+async fn add_print(State(db): State<Db>, Form(f): Form<PrintForm>) -> Result<Redirect, Fail> {
+    if f.name.trim().is_empty() {
+        return Err(bad("Print name is required."));
+    }
+    db.lock()
+        .unwrap()
+        .execute(
+            "INSERT INTO print_records(name,printer_id,spool_id,profile_id,printed_at,duration_minutes,slicer,slicer_version,
+             estimated_usage_g,actual_usage_g,result,failure_category,notes)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
+            params![f.name.trim(), optional_id(&f.printer_id), optional_id(&f.spool_id), optional_id(&f.profile_id),
+                now(), optional_number(&f.duration_minutes)?, f.slicer.trim(), f.slicer_version.trim(),
+                optional_number(&f.estimated_usage_g)?, optional_number(&f.actual_usage_g)?, f.result.trim(),
+                f.failure_category.trim(), f.notes.trim()],
+        )
+        .map_err(db_err)?;
+    Ok(Redirect::to("/"))
+}
 async fn export_json(State(db): State<Db>) -> Result<Response, Fail> {
     let c = db.lock().unwrap();
     let filaments = load(&c, "", "", true).map_err(db_err)?;
@@ -555,6 +806,27 @@ async fn export_json(State(db): State<Db>) -> Result<Response, Fail> {
         .map_err(db_err)?;
     let test_results = c.prepare("SELECT id,filament_id,tested_at,nozzle_c,bed_c,speed_mm_s,result,notes FROM test_results").map_err(db_err)?
         .query_map([], |r| Ok(TestResult { id:r.get(0)?,filament_id:r.get(1)?,tested_at:r.get(2)?,nozzle_c:r.get(3)?,bed_c:r.get(4)?,speed_mm_s:r.get(5)?,result:r.get(6)?,notes:r.get(7)? })).and_then(|rows| rows.collect()).map_err(db_err)?;
+    let printers = c.prepare("SELECT id,name,manufacturer,model,revision,hotend,extruder,nozzle_type,nozzle_diameter_mm,bed_surface,firmware,firmware_version,notes FROM printers").map_err(db_err)?
+        .query_map([], |r| Ok(Printer { id:r.get(0)?,name:r.get(1)?,manufacturer:r.get(2)?,model:r.get(3)?,revision:r.get(4)?,hotend:r.get(5)?,extruder:r.get(6)?,nozzle_type:r.get(7)?,nozzle_diameter_mm:r.get(8)?,bed_surface:r.get(9)?,firmware:r.get(10)?,firmware_version:r.get(11)?,notes:r.get(12)? })).and_then(|rows| rows.collect()).map_err(db_err)?;
+    let spools = c.prepare("SELECT id,filament_id,name,purchase_date,purchase_price,currency,seller,lot_number,initial_weight_g,empty_spool_weight_g,remaining_weight_g,storage_location,opened_date,status,label_id,notes FROM spools").map_err(db_err)?
+        .query_map([], |r| Ok(Spool { id:r.get(0)?,filament_id:r.get(1)?,name:r.get(2)?,purchase_date:r.get(3)?,purchase_price:r.get(4)?,currency:r.get(5)?,seller:r.get(6)?,lot_number:r.get(7)?,initial_weight_g:r.get(8)?,empty_spool_weight_g:r.get(9)?,remaining_weight_g:r.get(10)?,storage_location:r.get(11)?,opened_date:r.get(12)?,status:r.get(13)?,label_id:r.get(14)?,notes:r.get(15)? })).and_then(|rows| rows.collect()).map_err(db_err)?;
+    let spool_events = c
+        .prepare("SELECT id,spool_id,event_type,recorded_at,value_g,notes FROM spool_events")
+        .map_err(db_err)?
+        .query_map([], |r| {
+            Ok(SpoolEvent {
+                id: r.get(0)?,
+                spool_id: r.get(1)?,
+                event_type: r.get(2)?,
+                recorded_at: r.get(3)?,
+                value_g: r.get(4)?,
+                notes: r.get(5)?,
+            })
+        })
+        .and_then(|rows| rows.collect())
+        .map_err(db_err)?;
+    let print_records = c.prepare("SELECT id,name,printer_id,spool_id,profile_id,printed_at,duration_minutes,slicer,slicer_version,estimated_usage_g,actual_usage_g,result,failure_category,notes FROM print_records").map_err(db_err)?
+        .query_map([], |r| Ok(PrintRecord { id:r.get(0)?,name:r.get(1)?,printer_id:r.get(2)?,spool_id:r.get(3)?,profile_id:r.get(4)?,printed_at:r.get(5)?,duration_minutes:r.get(6)?,slicer:r.get(7)?,slicer_version:r.get(8)?,estimated_usage_g:r.get(9)?,actual_usage_g:r.get(10)?,result:r.get(11)?,failure_category:r.get(12)?,notes:r.get(13)? })).and_then(|rows| rows.collect()).map_err(db_err)?;
     Ok((
         [(
             header::CONTENT_DISPOSITION,
@@ -567,6 +839,10 @@ async fn export_json(State(db): State<Db>) -> Result<Response, Fail> {
             profiles,
             drying,
             test_results,
+            printers,
+            spools,
+            spool_events,
+            print_records,
         }),
     )
         .into_response())
@@ -675,6 +951,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/profiles", post(add_profile))
         .route("/drying", post(add_drying))
         .route("/tests", post(add_test))
+        .route("/printers", post(add_printer))
+        .route("/spools", post(add_spool))
+        .route("/prints", post(add_print))
         .route("/import", post(import_json))
         .route("/export.json", get(export_json))
         .route("/export.csv", get(export_csv))
