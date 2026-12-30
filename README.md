@@ -56,3 +56,6 @@ GitHub Actions runs formatting checks, tests, and a release build for pushes and
 ## Project scope
 
 The current implementation covers the local catalogue, personal inventory, printer/hardware context, print profiles, drying, tests, and print history. Community accounts, public moderation, cloud sync, plugin support, and remote printer control are not part of the local core.
+
+## Licence 
+MIT - do what you want with this abomination
