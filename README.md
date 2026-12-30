@@ -21,6 +21,9 @@ Open http://127.0.0.1:3000.
 - Track physical spool inventory, purchase details, remaining weight, storage, and lifecycle
 - Record printer and hardware configurations
 - Link print history to printers, profiles, and physical spools
+- Log spool events and update measured remaining weight
+- View recent spool timelines and print history
+- Surface spools at or below 250 g
 - Import FilamentBro JSON exports
 - Export complete JSON or filament CSV
 - Automatic SQLite schema migration

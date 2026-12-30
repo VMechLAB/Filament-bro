@@ -29,7 +29,7 @@
 </header>
 <section class="hero">
   <div><h1>Your filament shelf,<br><span>finally organized.</span></h1><p>Search, compare, track profiles and keep every print result in one local workspace.</p></div>
-  <div class="stats"><div class="stat"><strong>{active_count}</strong><span>Active filaments</span></div><div class="stat"><strong>{archived_count}</strong><span>Archived</span></div></div>
+  <div class="stats"><div class="stat"><strong>{active_count}</strong><span>Active filaments</span></div><div class="stat"><strong>{archived_count}</strong><span>Archived</span></div><div class="stat"><strong>{low_count}</strong><span>Spools ≤250 g</span></div></div>
 </section>
 <form class="toolbar" method="get" action="/">
   <div class="search"><input name="q" value="{q}" aria-label="Search filaments" placeholder="Search brand, product, material or color"></div>
@@ -98,6 +98,15 @@
     </form></article>
     <article class="panel panel-wide"><h3>Inventory</h3><div class="records"><table><thead><tr><th>Spool / product</th><th>Weight</th><th>Status</th><th>Location</th><th>Label</th></tr></thead><tbody>{inventory}</tbody></table></div></article>
   </div>
+  <div class="panels" style="margin-top:16px">
+    <article class="panel"><h3>Log spool event</h3><form method="post" action="/spool-events">
+      <label>Spool<select name="spool_id" required><option value="">Choose spool</option>{spool_options}</select></label>
+      <label>Event<select name="event_type"><option>Purchased</option><option>Opened</option><option>Weighed</option><option>Loaded</option><option>Unloaded</option><option>Dried</option><option>Moved</option><option>Used</option><option>Marked empty</option><option>Discarded</option></select></label>
+      <label>Weight g (when measured)<input name="value_g" type="number" min="0" step="any"></label>
+      <label>Notes<textarea name="notes"></textarea></label><button class="primary">Record event</button>
+    </form></article>
+    <article class="panel panel-wide"><h3>Recent spool timeline</h3><div class="records"><table><thead><tr><th>Spool</th><th>Event</th><th>Recorded</th><th>Value</th><th>Notes</th></tr></thead><tbody>{spool_events}</tbody></table></div></article>
+  </div>
 </section>
 
 <section class="section">
@@ -116,6 +125,7 @@
     <label class="span-2">Notes<textarea name="notes"></textarea></label>
     <button class="primary span-2">Save print</button>
   </form></article>
+  <article class="panel panel-wide" style="margin-top:16px"><h3>Recent prints</h3><div class="records"><table><thead><tr><th>Print</th><th>Spool</th><th>Recorded</th><th>Duration</th><th>Usage / slicer</th><th>Result / failure</th><th>Notes</th></tr></thead><tbody>{print_history}</tbody></table></div></article>
 </section>
 
 <section class="section">

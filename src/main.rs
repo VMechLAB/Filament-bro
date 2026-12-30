@@ -268,6 +268,13 @@ struct PrintForm {
     failure_category: String,
     notes: String,
 }
+#[derive(Deserialize)]
+struct SpoolEventForm {
+    spool_id: i64,
+    event_type: String,
+    value_g: String,
+    notes: String,
+}
 
 fn bad(message: &str) -> Fail {
     (
@@ -460,6 +467,22 @@ async fn home(State(db): State<Db>, Query(search): Query<Search>) -> Result<Html
         })
         .and_then(|rows| rows.collect::<rusqlite::Result<String>>())
         .map_err(db_err)?;
+    let spool_events = c.prepare("SELECT s.name,e.event_type,e.recorded_at,e.value_g,e.notes FROM spool_events e JOIN spools s ON s.id=e.spool_id ORDER BY e.id DESC LIMIT 12").map_err(db_err)?
+        .query_map([], |r| Ok(format!("<tr><td><strong>{}</strong></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+            esc(&r.get::<_, String>(0)?), esc(&r.get::<_, String>(1)?), esc(&r.get::<_, String>(2)?),
+            r.get::<_, Option<f64>>(3)?.map(|v|format!("{v} g")).unwrap_or_else(||"—".into()),
+            esc(&r.get::<_, String>(4)?))))
+        .and_then(|rows| rows.collect::<rusqlite::Result<String>>()).map_err(db_err)?;
+    let print_history = c.prepare("SELECT p.name,pr.name,s.name,p.printed_at,p.duration_minutes,p.slicer,p.estimated_usage_g,p.actual_usage_g,p.result,p.failure_category,p.notes FROM print_records p LEFT JOIN printers pr ON pr.id=p.printer_id LEFT JOIN spools s ON s.id=p.spool_id ORDER BY p.id DESC LIMIT 12").map_err(db_err)?
+        .query_map([], |r| Ok(format!("<tr><td><strong>{}</strong><br><small>{}</small></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{} · {}</td><td>{}</td></tr>",
+            esc(&r.get::<_, String>(0)?), esc(&r.get::<_, String>(1)?).trim().to_string(),
+            esc(&r.get::<_, String>(2)?), esc(&r.get::<_, String>(3)?),
+            r.get::<_, Option<f64>>(4)?.map(|v|format!("{v} min")).unwrap_or_else(||"—".into()),
+            format!("{} · est {} · actual {}", esc(&r.get::<_, String>(5)?),
+                r.get::<_, Option<f64>>(6)?.map(|v|format!("{v} g")).unwrap_or_else(||"—".into()),
+                r.get::<_, Option<f64>>(7)?.map(|v|format!("{v} g")).unwrap_or_else(||"—".into())),
+            esc(&r.get::<_, String>(8)?), esc(&r.get::<_, String>(9)?), esc(&r.get::<_, String>(10)?))))
+        .and_then(|rows| rows.collect::<rusqlite::Result<String>>()).map_err(db_err)?;
     let material_options = MATERIALS
         .iter()
         .map(|m| {
@@ -569,6 +592,12 @@ async fn home(State(db): State<Db>, Query(search): Query<Search>) -> Result<Html
             r.get::<_, i64>(0)
         })
         .unwrap_or(0),
+        c.query_row(
+            "SELECT COUNT(*) FROM spools WHERE remaining_weight_g IS NOT NULL AND remaining_weight_g<=250",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap_or(0),
     );
     let html = include_str!("page.html")
         .replace("{brands}", &brands)
@@ -581,11 +610,14 @@ async fn home(State(db): State<Db>, Query(search): Query<Search>) -> Result<Html
         .replace("{profile_options}", &profile_options)
         .replace("{inventory}", &inventory)
         .replace("{printers}", &printers)
+        .replace("{spool_events}", &spool_events)
+        .replace("{print_history}", &print_history)
         .replace("{profiles}", &records(profiles, "No profiles saved yet."))
         .replace("{drying}", &records(drying, "No drying logs yet."))
         .replace("{tests}", &records(tests, "No print tests yet."))
         .replace("{active_count}", &counts.0.to_string())
-        .replace("{archived_count}", &counts.1.to_string());
+        .replace("{archived_count}", &counts.1.to_string())
+        .replace("{low_count}", &counts.2.to_string());
     Ok(Html(html))
 }
 
@@ -765,6 +797,43 @@ async fn add_print(State(db): State<Db>, Form(f): Form<PrintForm>) -> Result<Red
                 f.failure_category.trim(), f.notes.trim()],
         )
         .map_err(db_err)?;
+    Ok(Redirect::to("/"))
+}
+async fn add_spool_event(
+    State(db): State<Db>,
+    Form(f): Form<SpoolEventForm>,
+) -> Result<Redirect, Fail> {
+    let allowed = [
+        "Purchased",
+        "Opened",
+        "Weighed",
+        "Loaded",
+        "Unloaded",
+        "Dried",
+        "Moved",
+        "Used",
+        "Marked empty",
+        "Discarded",
+    ];
+    if !allowed.contains(&f.event_type.as_str()) {
+        return Err(bad("Choose a valid spool event."));
+    }
+    let value = optional_number(&f.value_g)?;
+    let c = db.lock().unwrap();
+    c.execute(
+        "INSERT INTO spool_events(spool_id,event_type,recorded_at,value_g,notes) VALUES(?1,?2,?3,?4,?5)",
+        params![f.spool_id, f.event_type, now(), value, f.notes.trim()],
+    )
+    .map_err(db_err)?;
+    if f.event_type == "Weighed" {
+        if let Some(weight) = value {
+            c.execute(
+                "UPDATE spools SET remaining_weight_g=?1 WHERE id=?2",
+                params![weight, f.spool_id],
+            )
+            .map_err(db_err)?;
+        }
+    }
     Ok(Redirect::to("/"))
 }
 async fn export_json(State(db): State<Db>) -> Result<Response, Fail> {
@@ -953,6 +1022,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/tests", post(add_test))
         .route("/printers", post(add_printer))
         .route("/spools", post(add_spool))
+        .route("/spool-events", post(add_spool_event))
         .route("/prints", post(add_print))
         .route("/import", post(import_json))
         .route("/export.json", get(export_json))
